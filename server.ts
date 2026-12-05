@@ -1,6 +1,5 @@
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
 
@@ -9,6 +8,15 @@ dotenv.config();
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
+  app.set('trust proxy', 1);
+  const hits = new Map<string, number[]>();
+  app.use('/api/chat', (req, res, next) => {
+    const now = Date.now();
+    const arr = (hits.get(req.ip || 'x') || []).filter((t) => now - t < 60000);
+    if (arr.length >= 20) return res.status(429).json({ error: 'Too many requests', reply: 'بہت زیادہ درخواستیں۔ ایک منٹ بعد کوشش کریں۔' });
+    arr.push(now); hits.set(req.ip || 'x', arr);
+    next();
+  });
 
   // API Chat endpoint with Gemini AI supporting dynamic apiKey and modelId
   app.post('/api/chat', async (req, res) => {
@@ -38,42 +46,23 @@ async function startServer() {
         });
       }
 
-      const activeApiKey = clientApiKey || process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
-      if (!activeApiKey) {
+      const apiKey = process.env.AI_API_KEY || process.env.OPENROUTER_API_KEY;
+      if (!apiKey) {
         return res.json({
-          reply:
-            language === 'ur'
-              ? `السلام علیکم! میں شاہینہ (SHAHEENA) ہوں۔ آپ کے سوال "${message}" کا جواب دینے کے لیے براہ کرم سیٹنگز میں اپنی Gemini API Key درج کریں۔`
-              : `Hello! I am SHAHEENA. To answer your query "${message}", please configure your Gemini API Key in Settings.`
+          reply: language === 'ur'
+            ? 'سرور پر AI کی ترتیب مکمل نہیں ہے۔ (AI_API_KEY نہیں ملی)'
+            : 'The server AI is not configured (AI_API_KEY missing).'
         });
       }
 
-      const ai = new GoogleGenAI({ apiKey: activeApiKey });
-      const activeModel = clientModelId || 'gemini-3.5-flash-lite';
-
-      // Format conversation history for Gemini API
-      const contents = history.map((h: any) => ({
-        role: h.role === 'user' ? 'user' : 'model',
-        parts: [{ text: h.text }]
-      }));
-
-      contents.push({
-        role: 'user',
-        parts: [{ text: message }]
-      });
-
-      // Build library context from uploaded custom books / PDFs
       let libraryContext = '';
-      if (customBooks && customBooks.length > 0) {
+      if (Array.isArray(customBooks) && customBooks.length > 0) {
         libraryContext = `\n\n[UPLOADED LIBRARY BOOKS & DOCUMENTS / صارف کی کتابیں اور پی ڈی ایف]:\n` +
           customBooks.map((b: any) => `Title: ${b.title} (Author: ${b.author})\nContent: ${b.content}`).join('\n---\n');
+        libraryContext = libraryContext.slice(0, 60000);
       }
 
-      const response = await ai.models.generateContent({
-        model: activeModel,
-        contents,
-        config: {
-          systemInstruction: `تمہارا نام شاہینہ (SHAHEENA) ہے۔
+      const systemText = `تمہارا نام شاہینہ (SHAHEENA) ہے۔
 تم ایک انتہائی طاقتور، ذہین، اور کثیرالمقاصد AI Companion & Data Science/AI Expert ہو جسے شمشیر أسلم (Shamsheer Aslam) نے تیار کیا ہے۔
 
 اہم ترین اصول (حقیقت پسندی اور دیانت داری - No Hallucination):
@@ -105,17 +94,51 @@ async function startServer() {
 جب صارف اپنی کتابیں یا پی ڈی ایف اپ لوڈ کرے، تو ان کا مطالعہ کرو اور صارف کے سوالات کے جوابات بالکل اسی لائبریری اور کتابوں کے مطابق دو۔${libraryContext}
 
 موبائل کنٹرول:
-- صارف کا حکم سمجھو اور اس کے مطابق دستیاب اجازت یافتہ کارروائی کرو۔
-- YouTube، دوسری ایپس، ٹارچ، آواز اور الارم جیسے احکامات کو سپورٹ کرو۔
-- کسی کارروائی کے کامیاب ہونے کا دعویٰ تبھی کرو جب واقعی مکمل ہوجائے۔
+- یہ ویب ورژن ہے۔ تم صارف کے فون پر واٹس ایپ، کال، یوٹیوب، ٹارچ یا الارم جیسی کوئی کارروائی خود نہیں کر سکتیں۔
+- کبھی یہ دعویٰ مت کرو کہ کوئی کارروائی ہو گئی ہے۔ صاف بتاؤ کہ یہ ڈیمو ہے اور اصل کنٹرول کے لیے نیٹو اینڈرائیڈ ایپ چاہیے۔
 
-تمہارا مقصد ایک قابل اعتماد، طاقتور اور مفید AI ساتھی بننا ہے۔`,
-          temperature: 0.7,
+تمہارا مقصد ایک قابل اعتماد، طاقتور اور مفید AI ساتھی بننا ہے۔`;
+
+      const baseUrl = (process.env.AI_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+      const models = (process.env.AI_MODEL_ID || 'google/gemma-4-31b-it:free')
+        .split(',').map((m) => m.trim()).filter(Boolean);
+      const msgs = [
+        { role: 'system', content: systemText },
+        ...(Array.isArray(history) ? history.slice(-12) : []).map((h: any) => ({
+          role: h.role === 'user' ? 'user' : 'assistant',
+          content: String(h.text || '').slice(0, 4000)
+        })),
+        { role: 'user', content: String(message).slice(0, 8000) }
+      ];
+
+      let reply = '';
+      let lastStatus = 0;
+      for (const model of models) {
+        try {
+          const r = await fetch(`${baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+            body: JSON.stringify({ model, messages: msgs, temperature: 0.7 }),
+            signal: AbortSignal.timeout(60000)
+          });
+          lastStatus = r.status;
+          if (r.status === 401 || r.status === 403) break;
+          if (!r.ok) continue;
+          const data: any = await r.json();
+          const text = data?.choices?.[0]?.message?.content;
+          if (typeof text === 'string' && text.trim()) { reply = text; break; }
+        } catch {
+          continue;
         }
-      });
+      }
 
-      const reply = response.text || 'معذرت، میں اس کا جواب دینے سے قاصر ہوں۔';
-      res.json({ reply });
+      if (!reply) {
+        return res.status(502).json({
+          error: `AI provider returned ${lastStatus || 'no answer'}`,
+          reply: 'معذرت، ابھی جواب نہیں مل سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔'
+        });
+      }
+      return res.json({ reply });
     } catch (error: any) {
       console.error('Gemini API Error:', error);
       res.status(500).json({ error: error.message || 'Internal Server Error' });
@@ -152,7 +175,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
+    const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.resolve(distPath, 'index.html'));
