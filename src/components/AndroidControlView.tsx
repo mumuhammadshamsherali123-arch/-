@@ -16,11 +16,11 @@ export const AndroidControlView: React.FC = () => {
 
   const apps = [
     { name: 'YouTube', icon: Youtube, color: 'text-rose-500 bg-rose-500/10', action: () => setPlayingVideo('Quran & Nasheed Playlist') },
-    { name: 'WhatsApp', icon: MessageCircle, color: 'text-emerald-500 bg-emerald-500/10', action: () => alert('Opening WhatsApp chat...') },
+    { name: 'WhatsApp', icon: MessageCircle, color: 'text-emerald-500 bg-emerald-500/10', action: () => alert('[DEMO] Opening WhatsApp chat...') },
     { name: 'Phone Calls', icon: Phone, color: 'text-teal-400 bg-teal-500/10', action: () => setSecurityModal({ title: 'Make Phone Call', action: 'Initiating secure call to contact...' }) },
-    { name: 'Camera', icon: Smartphone, color: 'text-purple-400 bg-purple-500/10', action: () => alert('Camera intent launched.') },
-    { name: 'Settings', icon: Settings, color: 'text-blue-400 bg-blue-500/10', action: () => alert('Opening Android System Settings...') },
-    { name: 'Clock & Alarms', icon: Clock, color: 'text-amber-400 bg-amber-500/10', action: () => alert('Opening Clock App & Alarms...') }
+    { name: 'Camera', icon: Smartphone, color: 'text-purple-400 bg-purple-500/10', action: () => alert('[DEMO] Camera intent launched.') },
+    { name: 'Settings', icon: Settings, color: 'text-blue-400 bg-blue-500/10', action: () => alert('[DEMO] Opening Android System Settings...') },
+    { name: 'Clock & Alarms', icon: Clock, color: 'text-amber-400 bg-amber-500/10', action: () => alert('[DEMO] Opening Clock App & Alarms...') }
   ];
 
   const handleExecuteWhatsApp = () => {
@@ -31,7 +31,7 @@ export const AndroidControlView: React.FC = () => {
   };
 
   const confirmAction = () => {
-    setWhatsappStatus('میسج کامیابی سے بھیج دیا گیا! (Message sent successfully via Accessibility Automation)');
+    setWhatsappStatus('ڈیمو: یہ ویب ورژن ہے، کوئی میسج نہیں بھیجا گیا۔ (Demo only - no message was sent. Real sending needs the native Android app.)');
     setSecurityModal(null);
     setTimeout(() => setWhatsappStatus(null), 5000);
   };
