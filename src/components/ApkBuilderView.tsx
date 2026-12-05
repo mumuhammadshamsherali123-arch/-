@@ -281,8 +281,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         <div className="rounded-2xl bg-emerald-950/80 border border-emerald-500/50 p-4 flex items-center gap-3 text-emerald-300 shadow-lg animate-bounce">
           <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
           <div>
-            <div className="text-xs font-bold">SHAHEENA_v1.0.0_release.apk generated successfully!</div>
-            <div className="text-[10px] text-emerald-400">Android Studio project files compiled and packaged.</div>
+            <div className="text-xs font-bold">ڈیمو: کوئی APK فائل نہیں بنی (No APK was generated)</div>
+            <div className="text-[10px] text-emerald-400">نیچے دیا گیا کوڈ کاپی کر کے Android Studio میں استعمال کریں۔</div>
           </div>
         </div>
       )}
@@ -312,7 +312,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
               className="w-full mt-4 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-purple-600 via-purple-700 to-teal-500 py-4 text-sm font-bold text-white shadow-lg shadow-purple-600/40 hover:from-purple-500 hover:to-teal-400 transition-all disabled:opacity-50"
             >
               <Download className={`h-4 w-4 ${downloading ? 'animate-spin' : ''}`} />
-              <span>{downloading ? 'تخلیق جاری ہے (Compiling APK)...' : 'Download APK / Project Bundle'}</span>
+              <span>{downloading ? 'تخلیق جاری ہے (Compiling APK)...' : 'APK ڈیمو (کوئی فائل نہیں بنتی)'}</span>
             </button>
           </div>
 
