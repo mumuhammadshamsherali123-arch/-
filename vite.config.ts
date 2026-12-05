@@ -12,7 +12,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico'],
+        includeAssets: ['icon-192.png', 'icon-512.png'],
         manifest: {
           id: '/',
           name: 'شاہینہ شمشیر Ai - Smart Mobile AI Companion',
@@ -24,18 +24,9 @@ export default defineConfig(() => {
           start_url: '/',
           scope: '/',
           icons: [
-            {
-              src: '/src/assets/images/shahina_avatar_1794464172662.jpg',
-              sizes: '192x192',
-              type: 'image/jpeg',
-              purpose: 'any maskable',
-            },
-            {
-              src: '/src/assets/images/shahina_avatar_1794464172662.jpg',
-              sizes: '512x512',
-              type: 'image/jpeg',
-              purpose: 'any maskable',
-            },
+            { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         devOptions: {
